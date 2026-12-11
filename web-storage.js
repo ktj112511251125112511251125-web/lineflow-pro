@@ -59,10 +59,10 @@ const LFWeb=(()=>{
  async function decrypt(d,password){if(!plain(d)||d.format!=='LINEFLOW_ENCRYPTED_BACKUP'||d.version!==1||d.kdf!=='PBKDF2-SHA256'||d.alg!=='AES-256-GCM'||d.iterations!==ITERS)throw Error('지원하지 않는 암호화 백업입니다.');try{let salt=un64(d.salt),iv=un64(d.iv);if(salt.length!==16||iv.length!==12)throw Error();let k=await key(password,salt),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:AAD},k,un64(d.data));return validate(JSON.parse(dec.decode(plain)));}catch{throw Error('비밀번호가 틀리거나 백업 파일이 손상되었습니다.');}}
  async function request(path,data){
   if(path==='/state'&&data===undefined)return load();
-  if(path==='/health')return {ok:true,version:'2.0',service:'LINEFLOW PRO WEB'};
-  if(path==='/state'||['/restore','/correct-start','/exit-change','/plan-change'].includes(path)){let state=validate(data);return change(()=>({state,result:{ok:true}}),({'/restore':'restore','/correct-start':'date','/exit-change':'exit'})[path]);}
+  if(path==='/health')return {ok:true,version:'2.0.3',service:'LINEFLOW PRO WEB'};
+  if(path==='/state'||['/restore','/correct-start','/exit-change','/plan-change','/delete-payout-state'].includes(path)){let state=validate(data);return change(()=>({state,result:{ok:true}}),({'/restore':'restore','/correct-start':'date','/exit-change':'exit','/delete-payout-state':'payout'})[path]);}
   if(path==='/daily-recovery')return daily();
-  let recovery=({'/recovery':'restore','/delete-recovery':'delete','/date-recovery':'date','/home-recovery':'home','/exit-recovery':'exit'})[path];if(recovery){let r=await get('recovery:'+recovery);if(!r)throw Error('해당 작업 직전 백업이 아직 없습니다.');return r;}
+  let recovery=({'/recovery':'restore','/delete-recovery':'delete','/date-recovery':'date','/home-recovery':'home','/exit-recovery':'exit','/payout-recovery':'payout'})[path];if(recovery){let r=await get('recovery:'+recovery);if(!r)throw Error('해당 작업 직전 백업이 아직 없습니다.');return r;}
   if(path==='/event-share')return bundle(validate((await get('state'))?.data||blank()));
   if(path==='/event-import-preview'){let {events,...summary}=merge(validate((await get('state'))?.data||blank()),data);return summary;}
   if(path==='/event-import')return change(s=>{let r=merge(s,data);return {state:{...s,events:r.events},result:r}},'event');
